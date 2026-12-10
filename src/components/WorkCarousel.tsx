@@ -60,7 +60,11 @@ export default function WorkCarousel({ works, heading }: { works: Work[]; headin
   const stageRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const staticPos = useRef(0); // 画面を留めないときの位置
-  const [flipped, setFlipped] = useState<number | null>(null); // 裏返している作品の番号
+  // それぞれのカードを、何回めくったか。奇数なら裏、偶数なら表。
+  // 「表に戻す」ときも逆回しにせず、同じ向きにもう半回転させるので、いつも右下の角からめくれて見える
+  const [turns, setTurns] = useState<number[]>(() => works.map(() => 0));
+  const isFlipped = (i: number) => turns[i] % 2 === 1;
+  const flip = (i: number) => setTurns((t) => t.map((v, j) => (j === i ? v + 1 : v)));
   const justDragged = useRef(false);
   const activeRef = useRef(0); // active と同じ値（スクロール中に、変わったかどうかを素早く調べる用）
 
@@ -83,7 +87,8 @@ export default function WorkCarousel({ works, heading }: { works: Work[]; headin
     if (activeRef.current !== near) {
       activeRef.current = near;
       setActive(near);
-      setFlipped(null); // 正面の作品が変わったら、裏返していたカードは表に戻す
+      // 正面の作品が変わったら、裏返していたカードは表に戻す
+      setTurns((t) => (t.some((v) => v % 2) ? t.map((v) => (v % 2 ? v + 1 : v)) : t));
     }
   };
 
@@ -256,7 +261,7 @@ export default function WorkCarousel({ works, heading }: { works: Work[]; headin
             if (e.key === "ArrowLeft") go(active - 1);
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              setFlipped((f) => (f === active ? null : active));
+              flip(active);
             }
           }}
           onPointerDown={onPointerDown}
@@ -275,12 +280,12 @@ export default function WorkCarousel({ works, heading }: { works: Work[]; headin
               }}
               role="group"
               aria-roledescription="slide"
-              aria-label={`${i + 1} / ${n}：${w.title}${i === active ? (flipped === i ? "（押すと表に戻ります）" : "（押すと裏返して説明を表示）") : ""}`}
+              aria-label={`${i + 1} / ${n}：${w.title}${i === active ? (isFlipped(i) ? "（押すと表に戻ります）" : "（押すと裏返して説明を表示）") : ""}`}
               aria-hidden={i !== active}
               onClick={() => {
                 if (justDragged.current) return;
                 // 正面のカードは裏返す。となりのカードは、そのカードを正面へ
-                if (i === active) setFlipped((f) => (f === i ? null : i));
+                if (i === active) flip(i);
                 else go(i);
               }}
               className={`carousel-card cursor-pointer ${i === active ? "is-active" : ""}`}
@@ -288,7 +293,7 @@ export default function WorkCarousel({ works, heading }: { works: Work[]; headin
               {/* ホバーしたときに、カードの下に落ちる影（持ち上がって見える） */}
               <div className="card-shadow" aria-hidden="true" />
               {/* 表と裏の 2 面。裏返すときは、この箱ごと Y 軸で 180° 回す */}
-              <div className={`card-flip ${flipped === i ? "is-flipped" : ""}`}>
+              <div className="card-flip" style={{ transform: `rotate3d(1, -1, 0, ${turns[i] * 180}deg)` }}>
                 <div className="card-face">
                   <WorkArt work={w} />
                   <CardCurl />

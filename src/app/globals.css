@@ -498,9 +498,10 @@ body {
     transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
     translate 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.card-flip.is-flipped {
-  transform: rotateY(180deg);
-}
+/* 回す軸は、右上と左下を結ぶ斜めの線（角のめくれの折り目と同じ向き）。
+   その軸のまわりに半回転させると、めくれている右下の角が手前に持ち上がって、そこから裏返っていく。
+   「めくった回数 × 180°」だけ回す transform は、WorkCarousel.tsx の style で書いています。
+   表に戻すときも同じ向きに回し続けます */
 .card-face {
   position: relative; /* 裏面は下の .card-back で absolute に上書き */
   border-radius: 1rem;
@@ -511,7 +512,8 @@ body {
 .card-back {
   position: absolute;
   inset: 0;
-  transform: rotateY(180deg);
+  /* 裏面は、はじめから同じ軸で半回転させておく。もう半回転すると、ちょうど元の向きで正面に来る */
+  transform: rotate3d(1, -1, 0, 180deg);
 }
 /* ---- 角のめくれ：「押すと裏返せそう」と見た目で伝える ----
    --c はめくれている三角の大きさ。ふだんは小さく、マウスを乗せると大きくめくれる */
