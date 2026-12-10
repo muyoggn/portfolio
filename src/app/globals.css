@@ -20,6 +20,8 @@
   --plate-side: #d9d7d1; /* 板の厚み（側面） */
   --plate-shadow: rgba(23, 24, 27, 0.22); /* 床に落ちる影 */
   --grid: rgba(23, 24, 27, 0.1); /* 背景のマス目の線（SpaceGrid.tsx） */
+  --flap-a: #ffffff; /* カードのめくれた角（折り目の近く） */
+  --flap-b: #dedcd6; /* カードのめくれた角（先っぽ） */
 }
 
 /* ダークモード：夜は黒地に、板がうっすら光る。<html data-theme="dark"> のときに使われます。
@@ -36,6 +38,8 @@
   --plate-side: #1f2126;
   --plate-shadow: rgba(0, 0, 0, 0.6);
   --grid: rgba(255, 255, 255, 0.075);
+  --flap-a: #3b3d43;
+  --flap-b: #232529;
 }
 
 /* Tailwind の「dark:〜」クラスも、OS の設定ではなく data-theme に合わせて効くようにする */
@@ -490,12 +494,15 @@ body {
 .card-flip {
   position: relative;
   transform-style: preserve-3d;
-  transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+    translate 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .card-flip.is-flipped {
   transform: rotateY(180deg);
 }
 .card-face {
+  position: relative; /* 裏面は下の .card-back で absolute に上書き */
   border-radius: 1rem;
   /* カードの絵は少し透けているので、下に地の色を敷いて、後ろのカードが透けて見えないようにする */
   background: var(--background);
@@ -505,6 +512,78 @@ body {
   position: absolute;
   inset: 0;
   transform: rotateY(180deg);
+}
+/* ---- 角のめくれ：「押すと裏返せそう」と見た目で伝える ----
+   --c はめくれている三角の大きさ。ふだんは小さく、マウスを乗せると大きくめくれる */
+.carousel-card {
+  --c: 38px;
+}
+@media (max-width: 639px) {
+  .carousel-card {
+    --c: 28px;
+  }
+}
+.card-face {
+  /* 右下の角を斜めに切り落とす。切れたところには、うしろのマス目がそのまま見える */
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%);
+  transition: clip-path 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* 切り落とした角を、折り返した「紙の裏側」として、内側に描く */
+.card-curl {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--c);
+  height: var(--c);
+  pointer-events: none;
+  /* めくれた紙の下に落ちる、うすい影 */
+  filter: drop-shadow(-3px -3px 4px rgba(0, 0, 0, 0.28));
+  transition:
+    width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.card-curl-flap {
+  position: absolute;
+  inset: 0;
+  /* 左上半分の三角だけ残す（折り目は右上から左下への斜め線） */
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  border-top-left-radius: 6px;
+  /* 折り目のあたりは明るく、先っぽに向かって少し暗く。紙が丸まっているように見せる */
+  background: linear-gradient(to top left, var(--flap-a) 48%, var(--flap-b) 100%);
+}
+/* ---- ホバー（キーボードで選んだとき）：カードが少し持ち上がって、角がもう少しめくれる ---- */
+.card-shadow {
+  position: absolute;
+  inset: 4% 6% 0;
+  border-radius: 1rem;
+  box-shadow: 0 30px 60px -18px var(--plate-shadow);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .carousel-card.is-active:hover {
+    --c: 64px;
+  }
+  .carousel-card.is-active:hover .card-flip {
+    translate: 0 -10px;
+  }
+  .carousel-card.is-active:hover .card-shadow {
+    opacity: 1;
+  }
+}
+.carousel-stage:focus-visible .carousel-card.is-active {
+  --c: 64px;
+}
+.carousel-stage:focus-visible .carousel-card.is-active .card-flip {
+  translate: 0 -10px;
+}
+.carousel-stage:focus-visible .carousel-card.is-active .card-shadow {
+  opacity: 1;
+}
+/* 押した瞬間は、ほんの少し沈む */
+.carousel-card.is-active:active .card-flip {
+  translate: 0 -4px;
 }
 /* 説明文の入れ替わり */
 .carousel-detail {
@@ -562,7 +641,10 @@ body {
   .carousel-detail {
     animation: none;
   }
-  .card-flip {
+  .card-flip,
+  .card-face,
+  .card-curl,
+  .card-shadow {
     transition: none;
   }
   .carousel-card {

@@ -275,7 +275,7 @@ export default function WorkCarousel({ works, heading }: { works: Work[]; headin
               }}
               role="group"
               aria-roledescription="slide"
-              aria-label={`${i + 1} / ${n}：${w.title}`}
+              aria-label={`${i + 1} / ${n}：${w.title}${i === active ? (flipped === i ? "（押すと表に戻ります）" : "（押すと裏返して説明を表示）") : ""}`}
               aria-hidden={i !== active}
               onClick={() => {
                 if (justDragged.current) return;
@@ -283,12 +283,15 @@ export default function WorkCarousel({ works, heading }: { works: Work[]; headin
                 if (i === active) setFlipped((f) => (f === i ? null : i));
                 else go(i);
               }}
-              className="carousel-card cursor-pointer"
+              className={`carousel-card cursor-pointer ${i === active ? "is-active" : ""}`}
             >
+              {/* ホバーしたときに、カードの下に落ちる影（持ち上がって見える） */}
+              <div className="card-shadow" aria-hidden="true" />
               {/* 表と裏の 2 面。裏返すときは、この箱ごと Y 軸で 180° 回す */}
               <div className={`card-flip ${flipped === i ? "is-flipped" : ""}`}>
                 <div className="card-face">
                   <WorkArt work={w} />
+                  <CardCurl />
                 </div>
                 <div className="card-face card-back flex flex-col justify-between rounded-2xl border border-line p-[7%]">
                   <div>
@@ -300,6 +303,7 @@ export default function WorkCarousel({ works, heading }: { works: Work[]; headin
                     <p className="mt-2 text-xs leading-relaxed text-muted sm:mt-3 sm:text-sm sm:leading-loose">{w.description}</p>
                   </div>
                   {w.tech.length > 0 && <p className="text-xs leading-relaxed text-muted sm:text-sm">{w.tech.join(" ／ ")}</p>}
+                  <CardCurl />
                 </div>
               </div>
             </div>
@@ -313,9 +317,6 @@ export default function WorkCarousel({ works, heading }: { works: Work[]; headin
             {work.sample && <span className="ml-3 font-sans">サンプル</span>}
           </p>
           <h3 className="mt-2 text-xl font-medium sm:text-2xl">{work.title}</h3>
-          <p className="mt-3 text-sm text-muted">
-            {flipped === active ? "もう一度押すと、表に戻ります" : "カードを押すと、裏返して説明が読めます"}
-          </p>
           {work.url && (
             <a href={work.url} target="_blank" rel="noopener noreferrer" className="group mt-4 inline-flex items-center gap-2 text-sm">
               <span className="border-b border-foreground/30 pb-1 transition group-hover:border-accent group-hover:text-accent">
@@ -329,5 +330,16 @@ export default function WorkCarousel({ works, heading }: { works: Work[]; headin
         </div>
       </div>
     </div>
+  );
+}
+
+// カードの右下の角が、紙のように少しめくれている飾り。
+// 「めくれる＝裏返せる」と、文字で説明しなくても伝わるようにするためのもの。
+// 見た目だけの部品なので、読み上げソフトには読ませない（aria-hidden）。
+function CardCurl() {
+  return (
+    <span className="card-curl" aria-hidden="true">
+      <span className="card-curl-flap" />
+    </span>
   );
 }
